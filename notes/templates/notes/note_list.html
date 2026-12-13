@@ -1,0 +1,62 @@
+{% extends 'notes/base.html' %}
+
+{% block content %}
+    <header style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e5e7eb; padding-bottom: 1rem; margin-bottom: 1.5rem;">
+        <span>Logged in as <strong>{{ request.user.username }}</strong></span>
+        <form action="{% url 'logout' %}" method="POST" style="margin: 0;">
+            {% csrf_token %}
+            <button type="submit" style="background: #6b7280; padding: 0.4rem 0.9rem;">Log Out</button>
+        </form>
+    </header>
+
+    <h2>My Study Notes</h2>
+
+    <!-- Search Bar (GET request sends ?q=...) -->
+    <form method="GET" style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
+        <input type="text" name="q" value="{{ query|default:'' }}" placeholder="Search notes by title or content...">
+        <button type="submit">Search</button>
+        {% if query or selected_tag %}
+            <a href="{% url 'note_list' %}" style="padding: 0.6rem 0.9rem; background: #e5e7eb; color: #111827; border-radius: 6px;">Reset</a>
+        {% endif %}
+    </form>
+
+    <!-- Tag Filter Pills -->
+    <p style="margin-bottom: 1.5rem; line-height: 2;">
+        <strong>Tags:</strong>&nbsp;
+        <a href="{% url 'note_list' %}" class="tag-pill" style="background: #e5e7eb; color: #111827;">All</a>
+        {% for tag in tags %}
+            <a href="?tag={{ tag.name }}" class="tag-pill">#{{ tag.name }}</a>
+        {% endfor %}
+    </p>
+
+    <!-- Create New Note Form -->
+    <form method="POST" style="background: #f9fafb; padding: 1rem; border-radius: 8px; border: 1px solid #e5e7eb;">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Save Note</button>
+    </form>
+
+    <hr style="margin: 1.5rem 0; border: 0; border-top: 1px solid #e5e7eb;">
+
+    <!-- Display Notes -->
+    {% for note in notes %}
+        <div style="padding: 1rem 0; border-bottom: 1px solid #e5e7eb;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="margin: 0;">{{ note.title }}</h3>
+                <div>
+                    <a href="{% url 'update_note' note.pk %}" style="margin-right: 0.8rem;">Edit</a>
+                    <a href="{% url 'delete_note' note.pk %}" style="color: #dc2626;">Delete</a>
+                </div>
+            </div>
+            <p style="margin: 0.5rem 0; color: #374151; white-space: pre-line;">{{ note.content }}</p>
+            <div style="font-size: 0.85rem; color: #6b7280;">
+                {% for tag in note.tags.all %}
+                    <span class="tag-pill">#{{ tag.name }}</span>
+                {% endfor %}
+                <span>Updated: {{ note.updated_at|date:"M d, Y H:i" }}</span>
+            </div>
+        </div>
+    {% empty %}
+        <p style="color: #6b7280;">No study notes found. Create one above!</p>
+    {% endfor %}
+{% endblock %}
